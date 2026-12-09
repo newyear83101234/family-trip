@@ -214,7 +214,7 @@ function moreHTML(){
 
 function cardsHTML(title, note, cs){
   const card = i => { const p = pics(i.photos)[0];
-    return `<article class="scard"><div class="sph">${p ? img(p.k, `width="${+PH[p.k].w}" height="${+PH[p.k].h}" alt="${esc(p.cap || i.name)}" loading="lazy"`) : `<span class="noph" aria-hidden="true">${esc((i.name || "").slice(0, 2))}</span>`}</div>
+    return `<article class="scard${p ? "" : " nop"}">${p ? `<div class="sph">${img(p.k, `width="${+PH[p.k].w}" height="${+PH[p.k].h}" alt="${esc(p.cap || i.name)}" loading="lazy"`)}</div>` : ""}
       <div class="stx"><h3>${esc(i.name)}${i.kid ? `<span class="kid">小孩可以</span>` : ""}</h3>${i.jp ? `<p class="jp" lang="ja">${esc(i.jp)}</p>` : ""}
       <p class="where"><span>${esc(i.where || "")}</span>${i.price ? `<span class="num">${esc(i.price)}</span>` : ""}</p>${i.hours ? `<p class="where"><span>${esc(i.hours)}</span></p>` : ""}${i.why ? `<p class="why">${md(i.why)}</p>` : ""}${mapBtn(i)}${fb(i.id, "sm")}</div></article>`; };
   return `<h1 class="ptitle">${esc(title)}</h1>${note ? `<p class="muted shopnote">${md(note)}</p>` : ""}

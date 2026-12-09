@@ -263,3 +263,4 @@ button{cursor:pointer}
 .stx .where .num{font-weight:700}
 .stx .why{margin:6px 0 0;font-size:16px;line-height:1.5}
 .stx a.map{display:inline-block;margin-top:6px;font-size:15px;font-weight:700;color:var(--indigo)}
+.scard.nop{grid-template-columns:minmax(0,1fr)}
