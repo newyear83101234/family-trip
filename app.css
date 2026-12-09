@@ -243,3 +243,23 @@ button{cursor:pointer}
 .nc{color:var(--amber);font-size:16px;font-weight:700}
 .hit{outline:3px solid var(--persimmon);outline-offset:6px;border-radius:8px}
 .car img,.stop img,.dcard img{background:var(--line)}
+
+/* 超商推薦 */
+.shopnote{max-width:820px;margin-bottom:12px}
+.shopnav{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;min-height:40px;padding:6px 14px;font-size:16px;font-weight:700}
+.chip:hover{border-color:var(--indigo);color:var(--indigo)}
+.shop-sect,[id^="sc-"]{scroll-margin-top:130px}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.scard{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:grid;grid-template-columns:112px minmax(0,1fr)}
+.sph{background:#fff;display:flex;align-items:flex-start;padding-top:8px;justify-content:center;border-right:1px solid var(--line);min-height:112px}
+.sph img{width:112px;height:112px;object-fit:contain;display:block}
+.noph{font-size:22px;font-weight:700;color:var(--muted)}
+.stx{padding:10px 12px;min-width:0;overflow-wrap:anywhere}
+.stx h3{font-size:18px;line-height:1.35;margin:0 0 2px}
+.stx .kid{display:inline-block;margin-left:6px;font-size:13px;font-weight:700;padding:1px 7px;border-radius:5px;background:var(--green);color:#fff;vertical-align:2px}
+.stx .jp{margin:0;font-size:15px;color:var(--muted)}
+.stx .where{margin:4px 0 0;font-size:15px;display:flex;flex-wrap:wrap;gap:4px 10px}
+.stx .where .num{font-weight:700}
+.stx .why{margin:6px 0 0;font-size:16px;line-height:1.5}
+.stx a.map{display:inline-block;margin-top:6px;font-size:15px;font-weight:700;color:var(--indigo)}

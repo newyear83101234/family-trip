@@ -43,9 +43,9 @@ function charter(d){
 function legsTotal(d){ const l = d.items.filter(i => i.k === "move" && i.gm && leg(i) !== null); return l.length ? `<span class="num">車程共約 ${fmtDur(l.reduce((a, i) => a + leg(i), 0))}</span>` : ""; }
 
 /* ---------- 頁面清單與翻頁 ---------- */
-const pages = () => ["home", ...S.days.map(d => d.id), "todo", "more"];
+const pages = () => ["home", ...S.days.map(d => d.id), ...(S.shop && S.shop.length ? ["shop"] : []), ...(S.eat && S.eat.length ? ["eat"] : []), "todo", "more"];
 const dayOf = id => S.days.find(d => d.id === id);
-const label = id => id === "home" ? "總覽" : id === "todo" ? "待辦清單" : id === "more" ? "連結和備註" : `${dayOf(id).d} ${dayOf(id).title}`;
+const label = id => id === "home" ? "總覽" : id === "todo" ? "待辦清單" : id === "more" ? "連結和備註" : id === "shop" ? "超商推薦" : id === "eat" ? "附近吃什麼" : `${dayOf(id).d} ${dayOf(id).title}`;
 function jst(){ const p = new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Tokyo", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", hour12:false}).formatToParts(new Date()).reduce((a, x) => (a[x.type] = x.value, a), {}); return {date:`${p.year}-${p.month}-${p.day}`, min:(+p.hour % 24) * 60 + +p.minute}; }
 function go(id, push){
   const ps = pages(); if (!ps.includes(id)) id = "home";
@@ -106,7 +106,8 @@ const CK = "✓";
 let IDX = {};
 function index(){ IDX = Object.create(null); const a = (o, d, k) => { IDX[o.id] = {o, d, k}; };
   S.days.forEach(d => { a(d, d, "day"); d.items.forEach(i => { a(i, d, i.k); (i.picks || []).forEach(p => a(p, d, "pick")); (i.options || []).forEach(p => a(p, d, "option")); }); });
-  [["todo", S.todo], ["unk", S.unk], ["out", S.out]].forEach(([k, l]) => l.forEach(t => a(t, null, k))); }
+  [["todo", S.todo], ["unk", S.unk], ["out", S.out]].forEach(([k, l]) => l.forEach(t => a(t, null, k)));
+  (S.shop || []).concat(S.eat || []).forEach(c => (c.items || []).forEach(t => a(t, null, "shop"))); }
 const notesOf = t => FB.notes.filter(n => n.t === t);
 const isDone = t => { const v = FB.votes.find(x => x.t === t.id && x.who === CK); return v ? v.v === 2 : !!t.done; };
 const likes = (t, v) => FB.votes.filter(x => x.t === t && x.v === v && x.who !== CK).map(x => x.who);
@@ -122,7 +123,7 @@ function compHTML(){
 }
 function fbInner(t){
   const x = IDX[t]; if (!x) return ""; const o = x.o, ns = notesOf(t), c = ui.comp && ui.comp.t === t ? ui.comp : null;
-  const vs = x.k === "spot" ? [[t, ""]] : x.k === "meal" ? (o.picks.length ? o.picks.map(p => [p.id, p.name.replace(/（.*?）/g, "")]) : [[t, ""]]) : x.k === "choice" ? o.options.map(p => [p.id, p.name]) : [];
+  const vs = x.k === "spot" || x.k === "shop" ? [[t, ""]] : x.k === "meal" ? (o.picks.length ? o.picks.map(p => [p.id, p.name.replace(/（.*?）/g, "")]) : [[t, ""]]) : x.k === "choice" ? o.options.map(p => [p.id, p.name]) : [];
   return vs.map(v => voteRow(v[0], v[1])).join("") + (ns.length ? `<ul class="nts">${ns.map(n => c && c.id === n.id ? `<li>${compHTML()}</li>` : `<li><button type="button" class="nt" data-a="n-edit" data-t="${esc(t)}" data-id="${esc(n.id)}" aria-label="修改${esc(n.who)}的筆記"><b>${esc(n.who)}</b><span class="nx">${esc(n.txt)}</span><small class="num">${when(n.at)}${n.ed ? "，改過" : ""}</small></button></li>`).join("")}</ul>` : "") +
     (c && !c.id ? compHTML() : c ? "" : `<button type="button" class="nadd" data-a="n-new" data-t="${esc(t)}">✎ 寫筆記</button>`);
 }
@@ -185,7 +186,7 @@ function dayHTML(d){
 function daySet(d){ const s = new Set([d.id]); d.items.forEach(i => { s.add(i.id); (i.picks || []).concat(i.options || []).forEach(o => s.add(o.id)); }); return s; }
 function homeHTML(){
   const open = S.days.flatMap(d => d.items.filter(i => i.k === "choice").map(i => [d, i])), left = S.todo.filter(t => !isDone(t)).length;
-  const place = n => { const x = IDX[n.t]; if (!x) return null; return {p:x.d ? x.d.id : x.k === "out" ? "more" : "todo", s:x.d ? `${x.d.d} ${x.k === "day" ? "這天" : plain(x.o.name || x.o.title || x.o.txt).slice(0, 18)}` : x.k === "out" ? "沒排進行程的" : "待辦"}; };
+  const place = n => { const x = IDX[n.t]; if (!x) return null; return {p:x.d ? x.d.id : x.k === "out" ? "more" : x.k === "shop" ? ((S.eat || []).some(c => c.items.includes(x.o)) ? "eat" : "shop") : "todo", s:x.d ? `${x.d.d} ${x.k === "day" ? "這天" : plain(x.o.name || x.o.title || x.o.txt).slice(0, 18)}` : x.k === "out" ? "沒排進行程的" : x.k === "shop" ? `${(S.eat || []).some(c => c.items.includes(x.o)) ? "附近吃" : "超商推薦"} ${plain(x.o.name).slice(0, 14)}` : "待辦"}; };
   const last = FB.notes.filter(n => IDX[n.t]).slice(-8).reverse();
   return `<div class="hero"><h1>${esc(S.title)}</h1><p class="muted">${esc(S.sub)}</p><dl class="facts">${S.facts.map(f => `<div><dt>${esc(f[0])}</dt><dd class="num">${esc(f[1])}</dd></div>`).join("")}</dl></div>
     <p class="how">每一項下面都可以按喜歡、不喜歡，或寫筆記，大家打開都看得到。</p>
@@ -206,15 +207,29 @@ function moreHTML(){
     d.items.forEach(i => { add(i.name, i); (i.options || []).forEach(o => add(o.name, o)); }); return ls.length ? `<section class="sect"><h2>${esc(d.d)} ${esc(d.title)}</h2><ul class="lst plain">${ls.map(x => `<li><div>${x}</div></li>`).join("")}</ul></section>` : ""; }).join("");
   const seen = new Set(), src = []; const push = l => pics(l).forEach(p => { const a = PH[p.k]; if (safeUrl(a.page) && !seen.has(a.page)) { seen.add(a.page); src.push(`<a href="${esc(a.page)}" target="_blank" rel="noopener">${esc(a.credit || "照片來源")}</a>`); } });
   S.days.forEach(d => d.items.forEach(i => { push(i.photos); (i.picks || []).concat(i.options || []).forEach(o => push(o.photos)); }));
+  (S.shop || []).concat(S.eat || []).forEach(c => (c.items || []).forEach(i => push(i.photos)));
   return `<h1 class="ptitle">連結和備註</h1><section><h2 class="ptitle" style="font-size:22px">沒排進行程的</h2><ul class="lst plain">${S.out.map(t => `<li><div>${md(t.txt)}${fb(t.id, "sm")}</div></li>`).join("")}</ul></section>${rows}
     <section class="sect"><h2>說明</h2><ul class="lst plain"><li><div>車程是 Google 地圖當天那個時間的車程再加 5 分鐘；包車一天 10 小時，超過每小時 ¥5,000。</div></li><li><div>照片來自維基共享資源、景點與餐廳官網、Google 地圖、IG，只給我們家討論行程用，請不要把這個連結貼到公開的地方。</div></li><li><details><summary>照片來源（${src.length}）</summary><p>${src.join("、")}</p></details></li></ul></section>`;
 }
 
+function cardsHTML(title, note, cs){
+  const card = i => { const p = pics(i.photos)[0];
+    return `<article class="scard"><div class="sph">${p ? img(p.k, `width="${+PH[p.k].w}" height="${+PH[p.k].h}" alt="${esc(p.cap || i.name)}" loading="lazy"`) : `<span class="noph" aria-hidden="true">${esc((i.name || "").slice(0, 2))}</span>`}</div>
+      <div class="stx"><h3>${esc(i.name)}${i.kid ? `<span class="kid">小孩可以</span>` : ""}</h3>${i.jp ? `<p class="jp" lang="ja">${esc(i.jp)}</p>` : ""}
+      <p class="where"><span>${esc(i.where || "")}</span>${i.price ? `<span class="num">${esc(i.price)}</span>` : ""}</p>${i.hours ? `<p class="where"><span>${esc(i.hours)}</span></p>` : ""}${i.why ? `<p class="why">${md(i.why)}</p>` : ""}${mapBtn(i)}${fb(i.id, "sm")}</div></article>`; };
+  return `<h1 class="ptitle">${esc(title)}</h1>${note ? `<p class="muted shopnote">${md(note)}</p>` : ""}
+    <nav class="shopnav" aria-label="類別">${cs.map(c => `<button type="button" class="chip" data-jump="sc-${esc(c.id)}">${esc(c.name)}</button>`).join("")}</nav>
+    ${cs.map(c => `<section class="sect" id="sc-${esc(c.id)}"><h2>${esc(c.name)}</h2>${c.note ? `<p class="muted">${md(c.note)}</p>` : ""}<div class="sgrid">${(c.items || []).map(card).join("")}</div></section>`).join("")}`;
+}
+const shopHTML = () => cardsHTML("超商推薦購買", S.shopNote, S.shop || []);
+const eatHTML = () => cardsHTML("飯店附近吃什麼", S.eatNote, S.eat || []);
+document.addEventListener("click", e => { const b = e.target.closest("[data-jump]"); if (b) { const t = document.getElementById(b.dataset.jump); if (t) t.scrollIntoView({behavior:"smooth", block:"start"}); } });
+
 /* ---------- 畫面 ---------- */
 function render(anim){
   const ps = pages(), i = ps.indexOf(ui.page), d = dayOf(ui.page), y = scrollY, tb = document.querySelector(".tabs")?.scrollLeft || 0, sd = document.querySelector(".side")?.scrollTop || 0;
-  const body = ui.page === "home" ? homeHTML() : ui.page === "todo" ? todoHTML() : ui.page === "more" ? moreHTML() : dayHTML(d);
-  const tabs = ps.map(p => { const x = dayOf(p), op = x && x.items.some(k => k.k === "choice"); return `<a href="${H(p)}" ${p === ui.page ? 'aria-current="page"' : ""}><b>${x ? esc(x.d) : p === "home" ? "總覽" : p === "todo" ? "待辦" : "連結"}</b>${x ? `<span>${esc(x.w.replace("週", ""))}${op ? "<i>・未定</i>" : ""}</span>` : ""}</a>`; }).join("");
+  const body = ui.page === "home" ? homeHTML() : ui.page === "todo" ? todoHTML() : ui.page === "more" ? moreHTML() : ui.page === "shop" ? shopHTML() : ui.page === "eat" ? eatHTML() : dayHTML(d);
+  const tabs = ps.map(p => { const x = dayOf(p), op = x && x.items.some(k => k.k === "choice"); return `<a href="${H(p)}" ${p === ui.page ? 'aria-current="page"' : ""}><b>${x ? esc(x.d) : p === "home" ? "總覽" : p === "todo" ? "待辦" : p === "shop" ? "超商" : p === "eat" ? "吃什麼" : "連結"}</b>${x ? `<span>${esc(x.w.replace("週", ""))}${op ? "<i>・未定</i>" : ""}</span>` : ""}</a>`; }).join("");
   $("root").innerHTML = `<div class="top"><div class="topin"><div class="bar1"><button class="brand" type="button" data-a="home">${esc(S.title)}</button><button class="btn quiet" type="button" data-a="who">${ui.who ? `我是${esc(ui.who)}` : "我是誰？"}</button></div><nav class="tabs" aria-label="哪一天">${tabs}</nav></div></div>
     <main class="page ${anim || ""}" id="page" tabindex="-1">${body}</main>
     <div class="foot"><div class="pager"><button type="button" data-a="prev" ${i ? "" : "disabled"}><span class="ar">‹</span><span>${i ? esc(label(ps[i - 1])) : ""}</span></button><button type="button" data-a="next" ${i < ps.length - 1 ? "" : "disabled"}><span>${i < ps.length - 1 ? esc(label(ps[i + 1])) : ""}</span><span class="ar">›</span></button></div></div>`;
